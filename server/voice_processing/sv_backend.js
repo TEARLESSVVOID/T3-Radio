@@ -1,3 +1,4 @@
+(function () {
 'use strict';
 
 // T3-Radio 服务端语音中继（FXServer Node 22）
@@ -558,4 +559,9 @@ transcode.init().catch((err) => {
 });
 logger(3, `Node ${process.versions.node} 后端已加载，RID 存档：${ridFilePath()}`);
 
-module.exports = { join, leave, assignRid };
+// FXServer 把所有 server_scripts 塞进同一作用域，这里只在被 require 时才导出
+if (typeof module !== 'undefined' && module.exports) {
+	module.exports = { join, leave, assignRid };
+}
+
+})();

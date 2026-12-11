@@ -1,3 +1,4 @@
+(function () {
 'use strict';
 
 // T3-Radio 编组存档（codeplug）
@@ -210,3 +211,5 @@ on('onResourceStop', (resource) => {
 
 startTimer();
 console.log(`[t3-radio] codeplug 存档已就绪：${dataFile()}`);
+
+})();
