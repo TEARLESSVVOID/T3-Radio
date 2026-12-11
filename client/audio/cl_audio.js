@@ -8,11 +8,11 @@ import {
   AdpcmDecoder,
   ADPCM_FRAME_BYTES,
   ADPCM_FRAME_SAMPLES,
-} from './adpcm.js';
+} from './cl_adpcm.js';
 import {
   AmbeTxPipeline,
   AmbeRxPipeline,
-} from '../server/voice_processing/ambe-pipeline.js';
+} from '../../server/voice_processing/ambe-pipeline.js';
 
 const FALLBACK_RESOURCE = 't3-radio';
 const FMT_AMBE = 0;
@@ -84,8 +84,8 @@ async function initAudio() {
     try { await ctx.resume(); } catch { /* 等下一次按键再恢复 */ }
   }
 
-  await ctx.audioWorklet.addModule('./capture-worklet.js');
-  await ctx.audioWorklet.addModule('./playback-worklet.js');
+  await ctx.audioWorklet.addModule('../audio/cl_capture-worklet.js');
+  await ctx.audioWorklet.addModule('../audio/cl_playback-worklet.js');
 
   playback = new AudioWorkletNode(ctx, 't3-playback', {
     numberOfInputs: 0,

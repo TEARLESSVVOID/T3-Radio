@@ -8,24 +8,27 @@ author 'T3-Radio'
 description 'T3-Radio 自研语音通信'
 version '0.1.0'
 
-shared_script 'shared/config.lua'
+shared_scripts {
+  'config/config.lua',
+  'config/channel.lua',
+}
 
 client_scripts {
-  'client/main.lua',
+  'client/cl_main.lua',
 }
 
 server_scripts {
-  'server/voice_processing/backend.js',
+  'server/voice_processing/sv_backend.js',
 }
 
-ui_page 'client/index.html'
+ui_page 'client/ui/cl_ui.html'
 
 files {
-  'client/index.html',
-  'client/ui.js',
-  'client/adpcm.js',
-  'client/capture-worklet.js',
-  'client/playback-worklet.js',
+  'client/ui/cl_ui.html',
+  'client/audio/cl_audio.js',
+  'client/audio/cl_adpcm.js',
+  'client/audio/cl_capture-worklet.js',
+  'client/audio/cl_playback-worklet.js',
   'server/voice_processing/ambe.js',
   'server/voice_processing/ambe-codec.js',
   'server/voice_processing/ambe-pipeline.js',
