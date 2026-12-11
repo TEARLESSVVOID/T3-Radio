@@ -1,0 +1,26 @@
+{
+  "model": "APX6500",
+  "label": "Motorola APX 6500",
+  "image": "apx6500.png",
+  "nativeWidth": 1983,
+  "nativeHeight": 793,
+  "aspect": 2.501,
+  "form": "mobile",
+  "softKeyCount": 5,
+  "transparentScreen": true,
+  "screen": {
+    "width": 260,
+    "height": 100,
+    "keyTop": 77.0,
+    "barTop": 59.0
+  },
+  "boot": {
+    "text": "APX 6500",
+    "size": 26
+  },
+  "layout": {
+    "x": 50,
+    "y": 80,
+    "h": 26
+  }
+}

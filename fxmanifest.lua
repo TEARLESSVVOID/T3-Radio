@@ -12,9 +12,11 @@ shared_scripts {
   'config/config.lua',
   'config/SignalTowers.lua',
   'config/channel.lua',
+  'config/emote.lua',
 }
 
 client_scripts {
+  'client/cl_emote.lua',
   'client/cl_main.lua',
 }
 

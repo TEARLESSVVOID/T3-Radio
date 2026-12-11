@@ -1,0 +1,279 @@
+{
+  "model": "XTL2500",
+  "label": "Motorola O5 Control Head",
+  "image": "apx05.png",
+  "nativeWidth": 2171,
+  "nativeHeight": 724,
+  "aspect": 2.999,
+  "form": "head",
+  "softKeyCount": 5,
+  "transparentScreen": true,
+  "rect": {
+    "left": 27.038,
+    "top": 23.619,
+    "width": 47.582,
+    "height": 41.436
+  },
+  "keyRect": {
+    "left": 27.038,
+    "top": 60.3,
+    "width": 47.582,
+    "height": 4.319
+  },
+  "screen": {
+    "width": 300,
+    "height": 86.34,
+    "lines": {
+      "ln01": {
+        "x": 0,
+        "y": 30,
+        "w": 300,
+        "h": 15,
+        "align": "center",
+        "size": 11,
+        "color": "#1e0c05",
+        "font": "nimbusantbolconregular"
+      },
+      "ln02": {
+        "x": 0,
+        "y": 46,
+        "w": 300,
+        "h": 26,
+        "align": "center",
+        "size": 20,
+        "color": "#1e0c05",
+        "font": "nimbus_sans_lbold"
+      }
+    },
+    "icons": {
+      "rssi": {
+        "x": 3,
+        "y": 1.5,
+        "w": 26,
+        "h": 9
+      },
+      "scan": {
+        "x": 36,
+        "y": 2,
+        "w": 11,
+        "h": 8
+      },
+      "secure": {
+        "x": 52,
+        "y": 2,
+        "w": 11,
+        "h": 8
+      }
+    },
+    "keys": [
+      {
+        "x": 0,
+        "y": 76.431,
+        "w": 58,
+        "h": 9,
+        "align": "center",
+        "size": 8.5,
+        "weight": 700,
+        "color": "#1e0c05",
+        "font": "nimbus_sans_lbold"
+      },
+      {
+        "x": 60,
+        "y": 76.431,
+        "w": 58,
+        "h": 9,
+        "align": "center",
+        "size": 8.5,
+        "weight": 700,
+        "color": "#1e0c05",
+        "font": "nimbus_sans_lbold"
+      },
+      {
+        "x": 120,
+        "y": 76.431,
+        "w": 58,
+        "h": 9,
+        "align": "center",
+        "size": 8.5,
+        "weight": 700,
+        "color": "#1e0c05",
+        "font": "nimbus_sans_lbold"
+      },
+      {
+        "x": 180,
+        "y": 76.431,
+        "w": 58,
+        "h": 9,
+        "align": "center",
+        "size": 8.5,
+        "weight": 700,
+        "color": "#1e0c05",
+        "font": "nimbus_sans_lbold"
+      },
+      {
+        "x": 240,
+        "y": 76.431,
+        "w": 58,
+        "h": 9,
+        "align": "center",
+        "size": 8.5,
+        "weight": 700,
+        "color": "#1e0c05",
+        "font": "nimbus_sans_lbold"
+      }
+    ]
+  },
+  "hotspots": [
+    {
+      "key": "volknob",
+      "left": 1.842,
+      "top": 12.431,
+      "width": 10.594,
+      "height": 32.459,
+      "shape": "knob"
+    },
+    {
+      "key": "chanknob",
+      "left": 82.681,
+      "top": 14.503,
+      "width": 10.594,
+      "height": 31.768,
+      "shape": "knob"
+    },
+    {
+      "key": "light",
+      "left": 16.352,
+      "top": 20.442,
+      "width": 5.527,
+      "height": 12.707
+    },
+    {
+      "key": "home",
+      "left": 16.352,
+      "top": 41.436,
+      "width": 5.527,
+      "height": 13.26
+    },
+    {
+      "key": "powerknob",
+      "left": 16.352,
+      "top": 62.431,
+      "width": 5.527,
+      "height": 13.26
+    },
+    {
+      "key": "emergency",
+      "left": 93.69,
+      "top": 16.851,
+      "width": 4.192,
+      "height": 13.122
+    },
+    {
+      "key": "up",
+      "left": 87.978,
+      "top": 55.663,
+      "width": 3.5,
+      "height": 9.945
+    },
+    {
+      "key": "down",
+      "left": 87.932,
+      "top": 75.829,
+      "width": 3.5,
+      "height": 9.945
+    },
+    {
+      "key": "left",
+      "left": 84.523,
+      "top": 66.298,
+      "width": 3.777,
+      "height": 8.564
+    },
+    {
+      "key": "right",
+      "left": 91.156,
+      "top": 66.436,
+      "width": 3.777,
+      "height": 8.564
+    },
+    {
+      "key": "sk1",
+      "left": 28.535,
+      "top": 76.657,
+      "width": 7.6,
+      "height": 13.812
+    },
+    {
+      "key": "sk2",
+      "left": 37.632,
+      "top": 76.657,
+      "width": 7.6,
+      "height": 13.812
+    },
+    {
+      "key": "sk3",
+      "left": 46.776,
+      "top": 76.657,
+      "width": 7.6,
+      "height": 13.812
+    },
+    {
+      "key": "sk4",
+      "left": 55.942,
+      "top": 76.657,
+      "width": 7.6,
+      "height": 13.812
+    },
+    {
+      "key": "sk5",
+      "left": 65.108,
+      "top": 76.657,
+      "width": 7.6,
+      "height": 13.812
+    }
+  ],
+  "leds": {},
+  "palette": {
+    "bg": "#e7592c",
+    "glow": "#f5a05c",
+    "edge": "#bf4418",
+    "ink": "#1e0c05",
+    "dim": "#5c2a12",
+    "rule": "#a83c14",
+    "off": "#1a0d06"
+  },
+  "paletteNight": {
+    "bg": "#a13c1c",
+    "glow": "#c86336",
+    "edge": "#7d2c11",
+    "ink": "#150804",
+    "dim": "#431d0c",
+    "off": "#100704"
+  },
+  "iconSet": {
+    "rssi0": "../icons/rssi.png",
+    "rssi1": "../icons/rssi.png",
+    "rssi2": "../icons/rssi.png",
+    "rssi3": "../icons/rssi.png",
+    "rssi4": "../icons/rssi.png",
+    "rssi5": "../icons/rssi.png",
+    "rssiTx": "../icons/tx.png",
+    "rssiRx": "../icons/rx.png",
+    "scan": "../icons/scan.png",
+    "secure": "../icons/secure.png"
+  },
+  "fonts": [
+    {
+      "family": "nimbus_sans_lbold",
+      "src": "../../../fonts/NimbusSanL-Bol-webfont.woff"
+    },
+    {
+      "family": "nimbusantbolconregular",
+      "src": "../../../fonts/nimbussanst-boldcondensed-webfont.woff2"
+    }
+  ],
+  "source": "geometry reused from the built-in O5 head, same 2171x724 artwork, 2026-09-08",
+  "tuned": true,
+  "screenRadius": 8,
+  "screenBleed": 0
+}

@@ -70,13 +70,15 @@ RegisterNUICallback('uiReady', function(_, cb)
 end)
 
 RegisterCommand('+t3radio_ptt', function()
-  TriggerServerEvent('t3-radio:voice:ptt', true)
-  push({ type = 'ptt', down = true })
+	TriggerServerEvent('t3-radio:voice:ptt', true)
+	push({ type = 'ptt', down = true })
+	if StartRadioEmote then StartRadioEmote() end
 end, false)
 
 RegisterCommand('-t3radio_ptt', function()
-  TriggerServerEvent('t3-radio:voice:ptt', false)
-  push({ type = 'ptt', down = false })
+	TriggerServerEvent('t3-radio:voice:ptt', false)
+	push({ type = 'ptt', down = false })
+	if StopRadioEmote then StopRadioEmote() end
 end, false)
 
 RegisterKeyMapping('+t3radio_ptt', 'T3-Radio 按键发射', 'keyboard', Config.controls.talkRadioKey)
