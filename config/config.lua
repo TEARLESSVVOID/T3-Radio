@@ -26,10 +26,48 @@ Config.logLevel        = 3            -- 日志等级：0 错误 / 1 警告 / 2 
 
 -- ------------------------------------------------------------
 -- 频道列表
+-- 频道名与频率来自 config/channel.lua 的 Config.Zones。
+-- channels 字段仅为旧版兼容保留，界面已经改为按区域读取。
 -- ------------------------------------------------------------
 Config.Voice = {
 	channels = { '1', '2', '3', '4', '5', '6', '7', '8' },
 	requirePower = true,
+	zoneIndex = 1,            -- 开机默认区域
+	channelIndex = 1,         -- 开机默认频道
+	scanDwellMs = 1600,       -- 扫描每个频道的停留时间
+	emergencyHoldMs = 9000,   -- 紧急呼叫最长保持时间
+	batteryStart = 100,       -- 开机电量（%）
+	batteryDrainPerMin = 0.35,-- 开机状态下每分钟掉电（%）
+	volumes = {               -- 0 ~ 1
+		voice = 0.85,           -- 语音音量
+		sfx = 0.9,              -- 音效音量
+		radio3d = 0.45,         -- 3D 衰减强度（0 = 不衰减）
+	},
+	gain = {
+		mic = 1.0,              -- 上行增益
+		noiseGate = 0.008,      -- 静噪门限，低于此值视为底噪
+	},
+}
+
+-- ------------------------------------------------------------
+-- 频道权限
+-- 客户端只申请，放行由服务端 sv_auth.lua 决定。
+-- NAC 是 P25 里的网络接入码，这里当作“谁有资格用这个频道”。
+-- ------------------------------------------------------------
+Config.permissions = {
+	enabled          = true,
+	requireToken     = true,          -- 加入频道时必须带上 Config.authToken
+	bypassAce        = 't3radio.admin',-- 拥有该 ACE 权限的玩家可用所有频道
+	defaultNacs      = { '141' },     -- 没接职业系统时的默认 NAC
+	joinCooldownMs   = 500,           -- 同一玩家两次申请的最小间隔
+	getJob           = nil,           -- function(src) -> jobName，接 ESX/QBox 时填
+	jobNacs          = {
+		police    = { '141' },
+		sheriff   = { '141' },
+		ambulance = { '110' },
+		fire      = { '200' },
+		dispatch  = { '141', '110' },
+	},
 }
 
 -- ------------------------------------------------------------

@@ -4,18 +4,32 @@
   <meta charset="utf-8">
   <title>T3-Radio</title>
   <style>
-    html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; user-select: none; }
+    html, body {
+      margin: 0; padding: 0;
+      background: transparent; overflow: hidden;
+      user-select: none; cursor: default;
+      font-family: Consolas, monospace;
+    }
 
+    /* 整体：默认不吃鼠标事件，只有按住 F6 进入操作模式才接管 */
     #radio {
       position: fixed;
       left: 50%;
       bottom: 2vh;
-      height: 28vh;
+      height: 30vh;
       transform: translateX(-50%);
       display: none;
       z-index: 10;
+      pointer-events: none;
+      transition: filter 0.2s ease;
     }
     #radio.visible { display: block; }
+    #radio.focused { pointer-events: auto; }
+    /* 未进入操作模式时，屏幕上的热点与软键都不吃鼠标 */
+    #radio:not(.focused) #hotspots,
+    #radio:not(.focused) .softkey { pointer-events: none; }
+    #radio.focused #radioShell { filter: drop-shadow(0 0 1.2vh rgba(120, 255, 150, 0.35)); }
+    #radio.off #radioScreen { opacity: 0.85; }
 
     #radioShell {
       position: relative;
@@ -26,39 +40,78 @@
       width: 100%;
       height: 100%;
       display: block;
+      -webkit-user-drag: none;
     }
+
     #radioScreen {
       position: absolute;
       background: #0b0b0b;
-      border-radius: 0.2vh;
-      box-shadow: 0 0 0.6vh rgba(0, 255, 90, 0.35);
+      border-radius: 4px;
+      box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.65);
+      image-rendering: auto;
     }
 
     #softkeys {
       position: absolute;
       left: 21%;
       right: 21%;
-      bottom: 6.5%;
+      bottom: 4%;
       display: flex;
-      gap: 1.4%;
+      gap: 1.2%;
+      z-index: 3;
     }
     .softkey {
       flex: 1;
-      padding: 0.35vh 0;
+      padding: 0.3vh 0;
       text-align: center;
-      font: 600 1.05vh/1.2 Consolas, monospace;
+      font: 600 1vh/1.15 Consolas, monospace;
+      letter-spacing: 0.02em;
       color: #e8e8e8;
-      background: rgba(0, 0, 0, 0.55);
-      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 0.3vh;
       cursor: pointer;
       white-space: nowrap;
+      pointer-events: inherit;
     }
     .softkey:active,
     .softkey.pressed {
-      background: rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.3);
       color: #111;
     }
+
+    #hotspots { position: absolute; inset: 0; z-index: 2; pointer-events: inherit; }
+    .hotspot {
+      position: absolute;
+      pointer-events: inherit;
+      border-radius: 0.4vh;
+      cursor: pointer;
+      background: transparent;
+    }
+    #radio.focused .hotspot:hover { background: rgba(120, 255, 150, 0.12); }
+    .hotspot.knob { border-radius: 50%; }
+    #radio.focused .hotspot.knob:hover { background: rgba(120, 255, 150, 0.16); }
+
+    #toast {
+      position: fixed;
+      left: 50%;
+      bottom: 34vh;
+      transform: translateX(-50%) translateY(1vh);
+      padding: 0.8vh 1.6vh;
+      font: 600 1.5vh/1.3 Consolas, monospace;
+      color: #eaffef;
+      background: rgba(8, 20, 10, 0.88);
+      border: 1px solid rgba(120, 255, 150, 0.4);
+      border-radius: 0.5vh;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      z-index: 20;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    #toast.error { border-color: rgba(255, 110, 110, 0.6); color: #ffdada; }
+    #toast.warn { border-color: rgba(255, 200, 110, 0.6); color: #fff0d6; }
+    #toast.info { border-color: rgba(120, 200, 255, 0.45); color: #e2f2ff; }
   </style>
 </head>
 <body>
@@ -66,9 +119,11 @@
     <div id="radioShell">
       <img id="radioImage" alt="">
       <canvas id="radioScreen"></canvas>
+      <div id="hotspots"></div>
       <div id="softkeys"></div>
     </div>
   </div>
+  <div id="toast"></div>
   <script type="module" src="../audio/cl_audio.js"></script>
   <script type="module" src="./cl_radio.js"></script>
 </body>

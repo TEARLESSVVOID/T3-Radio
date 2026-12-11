@@ -21,6 +21,7 @@ client_scripts {
 }
 
 server_scripts {
+  'server/sv_auth.lua',
   'server/voice_processing/sv_backend.js',
 }
 

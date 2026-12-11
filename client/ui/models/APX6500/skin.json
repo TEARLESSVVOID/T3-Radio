@@ -7,6 +7,28 @@
   "aspect": 2.501,
   "form": "mobile",
   "softKeyCount": 5,
+  "softkeys": [
+    {
+      "label": "PWR",
+      "action": "power"
+    },
+    {
+      "label": "CH-",
+      "action": "channelDown"
+    },
+    {
+      "label": "CH+",
+      "action": "channelUp"
+    },
+    {
+      "label": "SCAN",
+      "action": "scan"
+    },
+    {
+      "label": "MENU",
+      "action": "menu"
+    }
+  ],
   "iconSet": {
     "rssi": "icons/rssi.png",
     "battery": "icons/battery.png",
@@ -18,10 +40,10 @@
   },
   "transparentScreen": true,
   "screen": {
-    "width": 260,
-    "height": 100,
-    "keyTop": 77.0,
-    "barTop": 59.0
+    "width": 300,
+    "height": 98.0,
+    "keyTop": 100.0,
+    "barTop": 86.0
   },
   "boot": {
     "text": "APX 6500",
@@ -31,5 +53,11 @@
     "x": 50,
     "y": 80,
     "h": 26
+  },
+  "rect": {
+    "left": 25.971,
+    "top": 27.617,
+    "width": 47.302,
+    "height": 38.588
   }
 }

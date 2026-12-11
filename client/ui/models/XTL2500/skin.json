@@ -250,6 +250,28 @@
     "dim": "#431d0c",
     "off": "#100704"
   },
+  "softkeys": [
+    {
+      "label": "PWR",
+      "action": "power"
+    },
+    {
+      "label": "CH-",
+      "action": "channelDown"
+    },
+    {
+      "label": "CH+",
+      "action": "channelUp"
+    },
+    {
+      "label": "SCAN",
+      "action": "scan"
+    },
+    {
+      "label": "MENU",
+      "action": "menu"
+    }
+  ],
   "iconSet": {
     "rssi0": "icons/rssi.png",
     "rssi1": "icons/rssi.png",

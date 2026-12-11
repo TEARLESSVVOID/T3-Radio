@@ -7,6 +7,24 @@
   "aspect": 3.0,
   "form": "motoxe",
   "softKeyCount": 4,
+  "softkeys": [
+    {
+      "label": "PWR",
+      "action": "power"
+    },
+    {
+      "label": "CH-",
+      "action": "channelDown"
+    },
+    {
+      "label": "CH+",
+      "action": "channelUp"
+    },
+    {
+      "label": "SCAN",
+      "action": "scan"
+    }
+  ],
   "iconSet": {
     "rssi": "icons/rssi.png",
     "battery": "icons/battery.png",

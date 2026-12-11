@@ -80,6 +80,7 @@
     },
     "keys": []
   },
+  "softkeys": [],
   "iconSet": {
     "rssi0": "icons/rssi.png",
     "rssi1": "icons/rssi.png",

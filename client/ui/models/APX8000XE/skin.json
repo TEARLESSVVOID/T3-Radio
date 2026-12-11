@@ -7,6 +7,20 @@
   "aspect": 0.66667,
   "form": "portable",
   "softKeyCount": 3,
+  "softkeys": [
+    {
+      "label": "CH-",
+      "action": "channelDown"
+    },
+    {
+      "label": "CH+",
+      "action": "channelUp"
+    },
+    {
+      "label": "MENU",
+      "action": "menu"
+    }
+  ],
   "iconSet": {
     "rssi": "icons/rssi.png",
     "battery": "icons/battery.png",
@@ -241,5 +255,11 @@
   },
   "tuned": true,
   "screenRadius": 9,
-  "screenBleed": 0
+  "screenBleed": 0,
+  "screen": {
+    "width": 228,
+    "height": 210,
+    "keyTop": 100.0,
+    "barTop": 88.0
+  }
 }

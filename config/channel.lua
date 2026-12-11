@@ -126,3 +126,54 @@ Config.Zones = {
 		},
 	},
 }
+
+-- ------------------------------------------------------------
+-- 频道 ID 与索引
+-- 客户端和服务端都用这几个函数生成 / 查找频道，保证两侧一致。
+-- ------------------------------------------------------------
+local function slug(value)
+	return (tostring(value or ''):gsub('%s+', ''):gsub('[^%w_%-]', '-'))
+end
+
+function Config.channelId(zoneName, channelName)
+	return slug(zoneName) .. '-' .. slug(channelName)
+end
+
+-- 展平成一条条可加入的频道：[{ id, zoneIndex, chanIndex, zone, name, frequency, ... }]
+function Config.buildChannels()
+	local list = {}
+	for zi, zone in ipairs(Config.Zones) do
+		for ci, channel in ipairs(zone.channels) do
+			list[#list + 1] = {
+				id = Config.channelId(zone.name, channel.name),
+				zoneIndex = zi,
+				chanIndex = ci,
+				zone = zone.name,
+				name = channel.name,
+				frequency = channel.frequency,
+				type = channel.type,
+				coverage = channel.coverage,
+				allowedNacs = channel.allowedNacs,
+				scanAllowedNacs = channel.scanAllowedNacs,
+				nacIds = zone.nacIds,
+			}
+		end
+	end
+	return list
+end
+
+function Config.findChannel(id)
+	for _, entry in ipairs(Config.buildChannels()) do
+		if entry.id == id then return entry end
+	end
+	return nil
+end
+
+-- 某个区域里的频道列表，供界面上下切换
+function Config.zoneChannels(zoneIndex)
+	local out = {}
+	for _, entry in ipairs(Config.buildChannels()) do
+		if entry.zoneIndex == zoneIndex then out[#out + 1] = entry end
+	end
+	return out
+end

@@ -1,7 +1,7 @@
 // T3-Radio NUI 音频链路
 // 优先 AMBE 2+（需要 NUI 支持 WebAssembly）；不可用时自动降级 ADPCM。
-// 上行：麦克风 -> 8kHz -> 编码 -> 包 -> NUI 回调 -> Node 后端
-// 下行：Node 后端 -> 客户端事件 -> NUI -> 解码 -> 播放 Worklet
+// 上行：麦克风 -> 3.4kHz 限带 -> 8kHz -> 静噪 -> 编码 -> 包 -> NUI 回调 -> Node
+// 下行：Node -> NUI -> 抖动缓冲 -> 解码 -> 无线电滤波 -> 距离增益 -> 声像 -> 输出
 
 import {
   AdpcmEncoder,
@@ -23,6 +23,7 @@ const AMBE_FRAMES_PER_PACKET = 4;
 const ADPCM_FRAMES_PER_PACKET = 2;
 const VOICE_RATE = 8000;
 const ADPCM_GAIN = 0.6;
+const JITTER_MAX_HOLD = 6;        // 最多缓存 6 个包（4 帧/包 = 480ms）
 
 const RESOURCE = (() => {
   try {
@@ -37,12 +38,11 @@ let ctx = null;
 let capture = null;
 let playback = null;
 let sfx = null;
-let powerOn = false;
-let bootTimer = null;
 
 let micStream = null;
 let micActive = false;
 let micStarting = false;
+let micFailed = false;
 
 let ambe = null;
 let ambeTried = false;
@@ -61,12 +61,32 @@ const adpcmDecoder = new AdpcmDecoder();
 let adpcmSamples = new Float32Array(0);
 let adpcmFrames = [];
 
+// 音频节点链
+let masterGain = null;
+let voiceGain = null;
+let sfxBus = null;
+let rxGain = null;
+let panner = null;
+let rxFilter = null;
+let noiseGate = 0.008;
+let volume = { voice: 0.85, sfx: 0.9 };
+
+// 抖动缓冲：按 seq 排序，缺口超过阈值就丢弃重排
+let jitterNext = -1;
+const jitterQueue = new Map();
+let jitterLost = 0;
+let jitterReordered = 0;
+
 function post(name, body) {
   return fetch(`https://${RESOURCE}/${name}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json; charset=UTF-8' },
     body: JSON.stringify(body || {}),
   }).catch(() => null);
+}
+
+function log(text) {
+  post('uiLog', { text });
 }
 
 function toBase64(bytes) {
@@ -82,11 +102,62 @@ function fromBase64(text) {
   return out;
 }
 
+// ---------------------------------------------------------------- 初始化
+
+function buildChain(context) {
+  masterGain = context.createGain();
+  masterGain.gain.value = 1;
+  masterGain.connect(context.destination);
+
+  voiceGain = context.createGain();
+  voiceGain.gain.value = volume.voice;
+
+  panner = context.createStereoPanner ? context.createStereoPanner() : null;
+  rxGain = context.createGain();
+  rxGain.gain.value = 1;
+
+  // 无线电滤波：300Hz 以下、3kHz 以上全部削掉，1.8kHz 稍微提一点
+  const highpass = context.createBiquadFilter();
+  highpass.type = 'highpass';
+  highpass.frequency.value = 280;
+  highpass.Q.value = 0.7;
+
+  const lowpass = context.createBiquadFilter();
+  lowpass.type = 'lowpass';
+  lowpass.frequency.value = 3050;
+  lowpass.Q.value = 0.7;
+
+  const presence = context.createBiquadFilter();
+  presence.type = 'peaking';
+  presence.frequency.value = 1750;
+  presence.gain.value = 3.5;
+  presence.Q.value = 1.1;
+
+  highpass.connect(lowpass);
+  lowpass.connect(presence);
+  presence.connect(rxGain);
+  if (panner) {
+    rxGain.connect(panner);
+    panner.connect(voiceGain);
+  } else {
+    rxGain.connect(voiceGain);
+  }
+  voiceGain.connect(masterGain);
+
+  sfxBus = context.createGain();
+  sfxBus.gain.value = volume.sfx;
+  sfxBus.connect(masterGain);
+
+  rxFilter = highpass;
+}
+
 async function initAudio() {
   ctx = new AudioContext({ sampleRate: 48000, latencyHint: 'interactive' });
   if (ctx.state === 'suspended') {
-    try { await ctx.resume(); } catch { /* 等下一次按键再恢复 */ }
+    try { await ctx.resume(); } catch { /* 等下一次交互再恢复 */ }
   }
+
+  buildChain(ctx);
 
   await ctx.audioWorklet.addModule('../audio/cl_capture-worklet.js');
   await ctx.audioWorklet.addModule('../audio/cl_playback-worklet.js');
@@ -96,15 +167,15 @@ async function initAudio() {
     numberOfOutputs: 1,
     outputChannelCount: [1],
   });
-  playback.connect(ctx.destination);
+  playback.connect(rxFilter);
 
   sfx = new SoundBank();
-  sfx.load(ctx, ctx.destination).then((result) => {
+  sfx.load(ctx, sfxBus).then((result) => {
     if (result.failed.length > 0) {
-      post('uiLog', { text: `音效加载失败: ${result.failed.join(', ')}` });
+      log(`音效加载失败: ${result.failed.join(', ')}`);
     }
   }).catch((err) => {
-    post('uiLog', { text: `音效初始化失败: ${err && err.message ? err.message : err}` });
+    log(`音效初始化失败: ${err && err.message ? err.message : err}`);
   });
 }
 
@@ -124,28 +195,80 @@ function playSfx(name) {
   }).catch(() => {});
 }
 
+// CEF 里 AudioContext 需要一次用户交互才能出声
+function unlock() {
+  ensureAudio().then(() => {
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+  }).catch(() => {});
+}
+window.addEventListener('pointerdown', unlock, { once: true });
+window.addEventListener('keydown', unlock, { once: true });
+
+// ---------------------------------------------------------------- 声码器探测
+
+function wasmAvailable() {
+  try {
+    return typeof WebAssembly === 'object' && typeof WebAssembly.instantiate === 'function';
+  } catch {
+    return false;
+  }
+}
+
+function withTimeout(promise, ms, label) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label} 超时 ${ms}ms`)), ms);
+    promise.then((value) => { clearTimeout(timer); resolve(value); },
+      (err) => { clearTimeout(timer); reject(err); });
+  });
+}
+
 async function tryInitAmbe() {
   if (ambeTried) return ambeReady;
   ambeTried = true;
-  try {
-    const tx = await AmbeTxPipeline.create();
-    const rx = await AmbeRxPipeline.create();
-    ambe = { tx, rx };
-    ambeReady = true;
-    post('codecCap', { ambe: true });
-    post('uiLog', { text: 'AMBE 2+ 声码器已就绪' });
-  } catch (err) {
+
+  if (!wasmAvailable()) {
     ambeReady = false;
     post('codecCap', { ambe: false });
-    post('uiLog', {
-      text: `AMBE 不可用，使用 ADPCM：${err && err.message ? err.message : err}`,
-    });
+    log('NUI 不支持 WebAssembly，使用 ADPCM');
+    return false;
+  }
+
+  try {
+    const pair = await withTimeout((async () => {
+      const tx = await AmbeTxPipeline.create();
+      const rx = await AmbeRxPipeline.create();
+      return { tx, rx };
+    })(), 10000, 'AMBE 初始化');
+
+    ambe = pair;
+    ambeReady = true;
+    post('codecCap', { ambe: true });
+    log('AMBE 2+ 声码器已就绪');
+  } catch (err) {
+    ambe = null;
+    ambeReady = false;
+    post('codecCap', { ambe: false });
+    log(`AMBE 不可用，使用 ADPCM：${err && err.message ? err.message : err}`);
   }
   return ambeReady;
 }
 
 function useAmbe() {
   return ambeReady && channelAmbe && ambe !== null;
+}
+
+// ---------------------------------------------------------------- 采集
+
+// 静噪：低于门限的底噪压到 15%，不做硬切（硬切会让 AMBE 静音判定抽风）
+function gate(pcm) {
+  if (noiseGate <= 0) return pcm;
+  let sum = 0;
+  for (let i = 0; i < pcm.length; i++) sum += pcm[i] * pcm[i];
+  const rms = Math.sqrt(sum / Math.max(1, pcm.length));
+  if (rms >= noiseGate) return pcm;
+  const out = new Float32Array(pcm.length);
+  for (let i = 0; i < pcm.length; i++) out[i] = pcm[i] * 0.15;
+  return out;
 }
 
 async function startMic() {
@@ -195,8 +318,20 @@ async function startMic() {
 
     capture.port.postMessage({ type: 'active', active: true });
     micActive = true;
+    micFailed = false;
   } catch (err) {
-    post('uiLog', { text: `麦克风启动失败：${err && err.message ? err.message : err}` });
+    const name = err && err.name ? err.name : '';
+    let reason = err && err.message ? err.message : String(err);
+    if (name === 'NotAllowedError' || name === 'SecurityError') {
+      reason = '麦克风权限被拒绝，请在 FiveM 设置里允许 NUI 使用麦克风';
+    } else if (name === 'NotFoundError') {
+      reason = '找不到麦克风设备';
+    } else if (name === 'NotReadableError') {
+      reason = '麦克风被其他程序占用';
+    }
+    micFailed = true;
+    log(`麦克风启动失败：${reason}`);
+    post('radioAction', { action: '__micFailed', value: reason });
   } finally {
     micStarting = false;
   }
@@ -241,7 +376,8 @@ function resampleTo8k(input) {
 
 function onMicPcm(pcm) {
   if (!micActive) return;
-  const pcm8k = resampleTo8k(pcm);
+  const pcm8k = resampleTo8k(gate(pcm));
+  if (micFailed) return;
   if (txFormat === FMT_AMBE && ambe) feedAmbe(pcm8k);
   else feedAdpcm(pcm8k);
 }
@@ -304,6 +440,42 @@ function sendPacket(format, frames) {
   post('voicePacket', { payload: toBase64(packet), seq });
 }
 
+// ---------------------------------------------------------------- 抖动缓冲
+
+/**
+ * 按 seq 排序投递：乱序的包先缓存，等缺口补上再连续吐出；
+ * 缓存超过 JITTER_MAX_HOLD 就放弃缺口，从最小可用 seq 继续，避免延迟越积越大。
+ */
+function jitterPush(packetSeq, packet) {
+  if (!Number.isFinite(packetSeq) || packetSeq <= 0) return [packet];
+  if (jitterNext < 0) jitterNext = packetSeq;
+
+  if (packetSeq < jitterNext) {
+    jitterLost += 1; // 迟到的包直接丢
+    return [];
+  }
+
+  if (packetSeq > jitterNext) jitterReordered += 1;
+
+  jitterQueue.set(packetSeq, packet);
+  if (jitterQueue.size > JITTER_MAX_HOLD) {
+    let min = Infinity;
+    for (const key of jitterQueue.keys()) if (key < min) min = key;
+    jitterNext = min;
+    jitterLost += 1;
+  }
+
+  const out = [];
+  while (jitterQueue.has(jitterNext)) {
+    out.push(jitterQueue.get(jitterNext));
+    jitterQueue.delete(jitterNext);
+    jitterNext += 1;
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- 解码
+
 function decodeAmbe(body) {
   if (!ambe || !playback) return;
   for (let offset = 0; offset + AMBE_FRAME_BYTES <= body.length; offset += AMBE_FRAME_BYTES) {
@@ -325,19 +497,37 @@ function decodeAdpcm(body) {
   }
 }
 
-function onRx(payload) {
+function applySpatial(pan, gain) {
+  if (!ctx) return;
+  const at = ctx.currentTime;
+  if (panner && Number.isFinite(pan)) {
+    panner.pan.setTargetAtTime(Math.max(-1, Math.min(1, pan)), at, 0.08);
+  }
+  if (rxGain && Number.isFinite(gain)) {
+    rxGain.gain.setTargetAtTime(Math.max(0.05, Math.min(1, gain)), at, 0.12);
+  }
+}
+
+function onRx(payload, from, packetSeq, pan, gain) {
   if (typeof payload !== 'string' || !payload) return;
   ensureAudio().then(() => {
     const bytes = fromBase64(payload);
     if (bytes.length < 2) return;
 
+    applySpatial(pan, gain);
+
     const body = bytes.subarray(1);
-    if (bytes[0] === FMT_AMBE) decodeAmbe(body);
-    else if (bytes[0] === FMT_ADPCM) decodeAdpcm(body);
+    const ordered = jitterPush(packetSeq, { format: bytes[0], body });
+    for (const pkt of ordered) {
+      if (pkt.format === FMT_AMBE) decodeAmbe(pkt.body);
+      else if (pkt.format === FMT_ADPCM) decodeAdpcm(pkt.body);
+    }
   }).catch((err) => {
-    post('uiLog', { text: `播放初始化失败：${err && err.message ? err.message : err}` });
+    log(`播放初始化失败：${err && err.message ? err.message : err}`);
   });
 }
+
+// ---------------------------------------------------------------- 消息
 
 window.addEventListener('message', (event) => {
   const data = event.data;
@@ -349,25 +539,39 @@ window.addEventListener('message', (event) => {
     else stopMic(true);
   } else if (data.type === 'power') {
     playSfx('power');
-    powerOn = data.value === true;
-    clearTimeout(bootTimer);
-    if (powerOn) {
-      bootTimer = setTimeout(() => post('booted', {}), 2600);
-    }
+    if (data.value !== true) stopMic(false);
   } else if (data.type === 'rx') {
-    onRx(data.payload);
+    onRx(data.payload, data.from, Number(data.seq) || 0, Number(data.pan), Number(data.gain));
   } else if (data.type === 'txDenied') {
     stopMic(false);
+    jitterQueue.clear();
+    jitterNext = -1;
   } else if (data.type === 'config') {
     channelAmbe = data.ambe === true;
   } else if (data.type === 'joined') {
     channelAmbe = false;
+    jitterQueue.clear();
+    jitterNext = -1;
+    jitterLost = 0;
+    jitterReordered = 0;
   } else if (data.type === 'talker') {
     if (data.active !== true && playback) {
       playback.port.postMessage({ type: 'flush' });
+      jitterQueue.clear();
+      jitterNext = -1;
     }
+  } else if (data.type === 'volume') {
+    const v = Number(data.voice);
+    const s = Number(data.sfx);
+    if (Number.isFinite(v)) volume.voice = Math.max(0, Math.min(1, v));
+    if (Number.isFinite(s)) volume.sfx = Math.max(0, Math.min(1, s));
+    if (ctx && voiceGain) voiceGain.gain.setTargetAtTime(volume.voice, ctx.currentTime, 0.05);
+    if (ctx && sfxBus) sfxBus.gain.setTargetAtTime(volume.sfx, ctx.currentTime, 0.05);
   } else if (data.type === 'sound' && typeof data.name === 'string') {
     playSfx(data.name);
+  } else if (data.type === 'noiseGate') {
+    const value = Number(data.value);
+    if (Number.isFinite(value)) noiseGate = Math.max(0, value);
   }
 });
 
