@@ -1,0 +1,32 @@
+{
+  "model": "MOTOXE",
+  "label": "Motorola APX Mobile XE",
+  "image": "motorola.png",
+  "nativeWidth": 2172,
+  "nativeHeight": 724,
+  "aspect": 3.0,
+  "form": "motoxe",
+  "softKeyCount": 4,
+  "transparentScreen": true,
+  "rect": {
+    "left": 21.408,
+    "top": 24.724,
+    "width": 30.34,
+    "height": 39.089
+  },
+  "screen": {
+    "width": 300,
+    "height": 128.83,
+    "keyTop": 77.0,
+    "barTop": 59.0
+  },
+  "boot": {
+    "text": "MOTOROLA",
+    "size": 26
+  },
+  "layout": {
+    "x": 50,
+    "y": 80,
+    "h": 26
+  }
+}

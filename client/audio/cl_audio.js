@@ -13,6 +13,7 @@ import {
   AmbeTxPipeline,
   AmbeRxPipeline,
 } from '../../server/voice_processing/ambe-pipeline.js';
+import { SoundBank } from '../ui/cl_sounds.js';
 
 const FALLBACK_RESOURCE = 't3-radio';
 const FMT_AMBE = 0;
@@ -35,6 +36,9 @@ let audioPromise = null;
 let ctx = null;
 let capture = null;
 let playback = null;
+let sfx = null;
+let powerOn = false;
+let bootTimer = null;
 
 let micStream = null;
 let micActive = false;
@@ -93,6 +97,15 @@ async function initAudio() {
     outputChannelCount: [1],
   });
   playback.connect(ctx.destination);
+
+  sfx = new SoundBank();
+  sfx.load(ctx, ctx.destination).then((result) => {
+    if (result.failed.length > 0) {
+      post('uiLog', { text: `音效加载失败: ${result.failed.join(', ')}` });
+    }
+  }).catch((err) => {
+    post('uiLog', { text: `音效初始化失败: ${err && err.message ? err.message : err}` });
+  });
 }
 
 function ensureAudio() {
@@ -103,6 +116,12 @@ function ensureAudio() {
     });
   }
   return audioPromise;
+}
+
+function playSfx(name) {
+  ensureAudio().then(() => {
+    if (sfx) sfx.play(name);
+  }).catch(() => {});
 }
 
 async function tryInitAmbe() {
@@ -325,8 +344,16 @@ window.addEventListener('message', (event) => {
   if (!data || typeof data.type !== 'string') return;
 
   if (data.type === 'ptt') {
+    playSfx(data.down === true ? 'permit' : 'release');
     if (data.down === true) startMic();
     else stopMic(true);
+  } else if (data.type === 'power') {
+    playSfx('power');
+    powerOn = data.value === true;
+    clearTimeout(bootTimer);
+    if (powerOn) {
+      bootTimer = setTimeout(() => post('booted', {}), 2600);
+    }
   } else if (data.type === 'rx') {
     onRx(data.payload);
   } else if (data.type === 'txDenied') {
@@ -339,6 +366,8 @@ window.addEventListener('message', (event) => {
     if (data.active !== true && playback) {
       playback.port.postMessage({ type: 'flush' });
     }
+  } else if (data.type === 'sound' && typeof data.name === 'string') {
+    playSfx(data.name);
   }
 });
 

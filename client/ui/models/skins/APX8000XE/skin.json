@@ -1,0 +1,236 @@
+{
+  "model": "APX8000XE",
+  "label": "APX 8000XE All Band",
+  "image": "radio.png",
+  "nativeWidth": 1024,
+  "nativeHeight": 1536,
+  "aspect": 0.66667,
+  "form": "portable",
+  "softKeyCount": 3,
+  "grid": {
+    "width": 130,
+    "height": 130,
+    "usableHeight": 113
+  },
+  "rect": {
+    "left": 38.574,
+    "top": 51.432,
+    "width": 22.266,
+    "height": 13.672
+  },
+  "keyRect": {
+    "left": 38.574,
+    "top": 62.849,
+    "width": 22.266,
+    "height": 2.255
+  },
+  "boot": {
+    "logo": "motorola",
+    "title": "MOTOROLA",
+    "subtitle": "SOLUTIONS",
+    "ms": 2600
+  },
+  "hotspots": [
+    {
+      "key": "chanknob",
+      "left": 42.969,
+      "top": 29.753,
+      "width": 11.719,
+      "height": 9.635,
+      "shape": "knob"
+    },
+    {
+      "key": "powerknob",
+      "left": 61.523,
+      "top": 34.31,
+      "width": 11.426,
+      "height": 5.078,
+      "shape": "knob"
+    },
+    {
+      "key": "emergency",
+      "left": 33.984,
+      "top": 38.151,
+      "width": 8.008,
+      "height": 1.432
+    },
+    {
+      "key": "ptt",
+      "left": 29.98,
+      "top": 53.06,
+      "width": 3.223,
+      "height": 14.648
+    },
+    {
+      "key": "sk1",
+      "left": 39.453,
+      "top": 66.862,
+      "width": 6.25,
+      "height": 2.279
+    },
+    {
+      "key": "sk2",
+      "left": 46.68,
+      "top": 66.862,
+      "width": 6.25,
+      "height": 2.279
+    },
+    {
+      "key": "sk3",
+      "left": 53.906,
+      "top": 66.862,
+      "width": 6.25,
+      "height": 2.279
+    },
+    {
+      "key": "home",
+      "left": 38.281,
+      "top": 69.922,
+      "width": 4.199,
+      "height": 6.185
+    },
+    {
+      "key": "data",
+      "left": 57.129,
+      "top": 69.922,
+      "width": 4.199,
+      "height": 6.185
+    },
+    {
+      "key": "up",
+      "left": 43.652,
+      "top": 69.922,
+      "width": 12.305,
+      "height": 2.018
+    },
+    {
+      "key": "down",
+      "left": 43.652,
+      "top": 74.023,
+      "width": 12.305,
+      "height": 2.018
+    },
+    {
+      "key": "left",
+      "left": 43.652,
+      "top": 71.94,
+      "width": 4.102,
+      "height": 2.083
+    },
+    {
+      "key": "right",
+      "left": 51.758,
+      "top": 71.94,
+      "width": 4.102,
+      "height": 2.083
+    },
+    {
+      "key": "1",
+      "left": 38.281,
+      "top": 76.953,
+      "width": 7.031,
+      "height": 2.63
+    },
+    {
+      "key": "2",
+      "left": 46.34,
+      "top": 76.953,
+      "width": 6.98,
+      "height": 2.63
+    },
+    {
+      "key": "3",
+      "left": 54.297,
+      "top": 76.953,
+      "width": 7.031,
+      "height": 2.63
+    },
+    {
+      "key": "4",
+      "left": 38.281,
+      "top": 80.306,
+      "width": 7.031,
+      "height": 2.63
+    },
+    {
+      "key": "5",
+      "left": 46.34,
+      "top": 80.306,
+      "width": 6.98,
+      "height": 2.63
+    },
+    {
+      "key": "6",
+      "left": 54.297,
+      "top": 80.306,
+      "width": 7.031,
+      "height": 2.63
+    },
+    {
+      "key": "7",
+      "left": 38.281,
+      "top": 83.724,
+      "width": 7.031,
+      "height": 2.63
+    },
+    {
+      "key": "8",
+      "left": 46.34,
+      "top": 83.724,
+      "width": 6.98,
+      "height": 2.63
+    },
+    {
+      "key": "9",
+      "left": 54.297,
+      "top": 83.724,
+      "width": 7.031,
+      "height": 2.63
+    },
+    {
+      "key": "star",
+      "left": 38.281,
+      "top": 87.109,
+      "width": 7.031,
+      "height": 2.63
+    },
+    {
+      "key": "0",
+      "left": 46.34,
+      "top": 87.109,
+      "width": 6.98,
+      "height": 2.63
+    },
+    {
+      "key": "hash",
+      "left": 54.297,
+      "top": 87.109,
+      "width": 7.031,
+      "height": 2.63
+    }
+  ],
+  "leds": {},
+  "palette": {
+    "bg": "#ffffff",
+    "ink": "#000000",
+    "dim": "#3a3a3a",
+    "rule": "#576b89",
+    "bar": "#76aff4",
+    "barInk": "#000000",
+    "sel": "#76aff4",
+    "selInk": "#000000",
+    "head": "#576b89",
+    "headInk": "#ffffff",
+    "thumb": "#ffffff",
+    "off": "#000000"
+  },
+  "keyPalette": {
+    "bg": "#576b89",
+    "ink": "#ffffff",
+    "sep": "#ffffff",
+    "off": "#000000"
+  },
+  "tuned": true,
+  "screenRadius": 9,
+  "screenBleed": 0
+}

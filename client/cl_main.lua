@@ -1,5 +1,6 @@
 local channel = nil
 local myRid = nil
+local radioOn = false
 
 local function push(message)
   SendNUIMessage(message)
@@ -79,6 +80,15 @@ RegisterCommand('-t3radio_ptt', function()
 end, false)
 
 RegisterKeyMapping('+t3radio_ptt', 'T3-Radio 按键发射', 'keyboard', Config.controls.talkRadioKey)
+
+RegisterCommand('radiopower', function()
+  radioOn = not radioOn
+  push({ type = 'power', value = radioOn })
+end, false)
+
+if Config.controls.powerBtnKey ~= '' then
+  RegisterKeyMapping('radiopower', 'T3-Radio 开关机', 'keyboard', Config.controls.powerBtnKey)
+end
 
 RegisterCommand('radiochannel', function(_, args)
   if not args[1] then
