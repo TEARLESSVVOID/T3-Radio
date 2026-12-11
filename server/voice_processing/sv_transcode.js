@@ -8,7 +8,29 @@
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
-const { AdpcmEncoder, FRAME_SAMPLES, FRAME_BYTES } = require('./sv_adpcm.js');
+function selfDir() {
+	const candidates = [];
+	try {
+		if (typeof __dirname === 'string') candidates.push(__dirname);
+	} catch { /* 忽略 */ }
+	try {
+		const res = GetResourcePath(GetCurrentResourceName());
+		if (typeof res === 'string' && res.length > 0) {
+			candidates.push(path.join(res, 'server', 'voice_processing'));
+		}
+	} catch { /* 非 FXServer 环境 */ }
+	if (typeof __dirname === 'string') candidates.push(path.join(__dirname, 'server', 'voice_processing'));
+
+	for (const dir of candidates) {
+		try {
+			if (fs.existsSync(path.join(dir, 'ambe.wasm'))) return dir;
+		} catch { /* 继续下一个 */ }
+	}
+	return __dirname;
+}
+
+const DIR = selfDir();
+const { AdpcmEncoder, FRAME_SAMPLES, FRAME_BYTES } = require(path.join(DIR, 'sv_adpcm.js'));
 
 const AMBE_FRAME_BYTES = 7;
 const FRAMES_PER_ADPCM_PACKET = 2;
@@ -25,8 +47,8 @@ async function init() {
 	if (state) return state;
 	if (typeof WebAssembly !== 'object') throw new Error('当前运行时没有 WebAssembly');
 
-	const wasmPath = path.join(__dirname, 'ambe.wasm');
-	const jsPath = path.join(__dirname, 'ambe.js');
+	const wasmPath = path.join(DIR, 'ambe.wasm');
+	const jsPath = path.join(DIR, 'ambe.js');
 	const wasmBytes = fs.readFileSync(wasmPath);
 
 	const factory = (await import(pathToFileURL(jsPath).href)).default;

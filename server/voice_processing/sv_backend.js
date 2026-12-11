@@ -14,7 +14,29 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const transcode = require('./sv_transcode.js');
+// FXServer 通过资源根目录的 dummy.js 加载本文件，相对路径会解析到资源根，
+// 所以这里必须用资源绝对路径去找同目录的模块。
+function moduleDir() {
+	const candidates = [];
+	try {
+		const res = GetResourcePath(GetCurrentResourceName());
+		if (typeof res === 'string' && res.length > 0) {
+			candidates.push(path.join(res, 'server', 'voice_processing'));
+		}
+	} catch { /* 不在 FXServer 里（例如自检脚本） */ }
+	// FiveM 的 __dirname 是资源根，自检脚本里是模块目录，两种都试
+	candidates.push(__dirname, path.join(__dirname, 'server', 'voice_processing'));
+
+	for (const dir of candidates) {
+		try {
+			if (fs.existsSync(path.join(dir, 'sv_transcode.js'))) return dir;
+		} catch { /* 继续下一个 */ }
+	}
+	return __dirname;
+}
+
+const MODULE_DIR = moduleDir();
+const transcode = require(path.join(MODULE_DIR, 'sv_transcode.js'));
 
 const FMT_AMBE = 0;
 const FMT_ADPCM = 1;
