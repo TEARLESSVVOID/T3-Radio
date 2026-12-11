@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>T3-Radio</title>
+  <link rel="stylesheet" href="css/radio.css" />
+</head>
+<body>
+  <div id="app" class="radio" data-power="off">
+    <div class="brand-row">
+      <span class="brand">T3 RADIO</span>
+      <span id="power-label" class="power-state">OFF</span>
+    </div>
+
+    <div class="screen">
+      <div class="lcd-line">
+        <span id="ch-name">CH 01</span>
+        <span id="ch-freq" class="freq">---.---</span>
+      </div>
+      <div class="lcd-line lcd-sub">
+        <span id="ch-label">未调谐</span>
+        <span id="volume">VOL 6</span>
+      </div>
+      <div class="status">
+        <span id="tx" class="led">TX</span>
+        <span id="rx" class="led">RX</span>
+        <span id="roster-count" class="count">0</span>
+      </div>
+      <div id="notice" class="notice"></div>
+    </div>
+
+    <div class="controls">
+      <button id="btn-power" class="key" type="button">电源</button>
+      <button id="btn-down" class="key" type="button">CH-</button>
+      <button id="btn-up" class="key" type="button">CH+</button>
+      <button id="btn-vol-down" class="key" type="button">VOL-</button>
+      <button id="btn-vol-up" class="key" type="button">VOL+</button>
+      <button id="btn-close" class="key key--wide" type="button">关闭面板</button>
+    </div>
+
+    <div class="hint">F5 面板 · 左 Alt 发射</div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
