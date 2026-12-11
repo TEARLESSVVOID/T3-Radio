@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 
-const DIR = fileURLToPath(new URL('../codec/', import.meta.url));
+const DIR = fileURLToPath(new URL('./', import.meta.url));
 
 const wasmBytes = readFileSync(path.join(DIR, 'ambe.wasm'));
 const factory = (await import(pathToFileURL(path.join(DIR, 'ambe.js')).href)).default;
