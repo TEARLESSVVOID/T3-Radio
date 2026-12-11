@@ -1,81 +1,26 @@
--- Most radio settings are now managed via the in-game admin panel
--- (requires tlib.admin ACE permission). Settings are stored in data.json.
--- This file only contains items that require Lua code or a server restart.
+-- T3-Radio 主配置（客户端 / 服务端共用）
+-- 只放本资源自己的参数；外部语音服务器地址、鉴权 token 等不在这里维护。
+-- 修改后重启资源生效；频道表见 config/channel.lua。
 
-Config = {
+Config = Config or {}
 
-    -- ================================================================
-    --  NETWORK & AUTHENTICATION
-    -- ================================================================
+Config.Voice = {
+    -- 进服后自动加入的频道 ID
+    defaultChannel = '1',
 
-    -- Final connection string sent to clients. Include protocol and/or port
-    -- if using a proxy (e.g., "https://proxy.example.com"). When empty, the
-    -- server's auto-detected IP address and serverPort are used instead.
-    serverAddress          = "",
+    -- 按键说话键位（FiveM 键位名，可按需改成 'N' 等）
+    pttKey = 'CAPITAL',
+}
 
-    -- Port for the radio voice server and dispatch panel.
-    serverPort             = 7777,
-
-    -- Secure token for radio authentication. Change this to a long, random
-    -- string -- it protects the voice server and dispatch panel API.
-    authToken              = "changeme",
-
-    -- NAC ID / password for the dispatch channel.
-    dispatchNacId          = "141",
-
-    -- ================================================================
-    --  GENERAL
-    -- ================================================================
-
-    checkForUpdates        = true,
-    healthCheck            = true,
-    logLevel               = 3, -- 0 = Error, 1 = Warnings, 2 = Minimal, 3 = Normal, 4 = Debug, 5 = Verbose
-    useDiscordAuth         = false,
-
-    -- ================================================================
-    --  KEYBINDS
-    -- ================================================================
-
-    controls               = {
-        talkRadioKey       = "N",
-        toggleRadioKey     = "F6",
-        closeRadioKey      = "",
-        powerBtnKey        = "",
-        channelUpKey       = "",
-        channelDownKey     = "",
-        zoneUpKey          = "",
-        zoneDownKey        = "",
-        menuUpKey          = "",
-        menuDownKey        = "",
-        menuRightKey       = "",
-        menuLeftKey        = "",
-        menuHomeKey        = "",
-        menuBtn1Key        = "",
-        menuBtn2Key        = "",
-        menuBtn3Key        = "",
-        emergencyBtnKey    = "",
-        styleUpKey         = "",
-        styleDownKey       = "",
-        voiceVolumeUpKey   = "",
-        voiceVolumeDownKey = "",
-        sfxVolumeUpKey     = "",
-        sfxVolumeDownKey   = "",
-        volume3DUpKey      = "",
-        volume3DDownKey    = "",
-    },
-
-    -- ================================================================
-    --  GPS & SIGNAL
-    -- ================================================================
-
-    signalTowerCoordinates = {
-        { x = 1860.0,  y = 3677.0,  z = 33.0 },
-        { x = 449.0,   y = -992.0,  z = 30.0 },
-        { x = -979.0,  y = -2632.0, z = 23.0 },
-        { x = -2364.0, y = 3229.0,  z = 45.0 },
-        { x = -449.0,  y = 6025.0,  z = 35.0 },
-        { x = 1529.0,  y = 820.0,   z = 79.0 },
-        { x = -573.0,  y = -146.0,  z = 38.0 },
-        { x = -3123.0, y = 1334.0,  z = 25.0 },
-        { x = 5266.79, y = -5427.7, z = 139.7 },
-    },
+-- 信号塔坐标：为后续的距离 / 信号强度判定预留
+Config.SignalTowers = {
+    { x = 1860.00, y = 3677.00, z = 33.00 },
+    { x = 449.00,  y = -992.00, z = 30.00 },
+    { x = -979.00, y = -2632.00, z = 23.00 },
+    { x = -2364.00, y = 3229.00, z = 45.00 },
+    { x = -449.00, y = 6025.00, z = 35.00 },
+    { x = 1529.00, y = 820.00,  z = 79.00 },
+    { x = -573.00, y = -146.00, z = 38.00 },
+    { x = -3123.00, y = 1334.00, z = 25.00 },
+    { x = 5266.79, y = -5427.70, z = 139.70 },
+}
