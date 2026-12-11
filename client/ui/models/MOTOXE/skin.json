@@ -7,6 +7,15 @@
   "aspect": 3.0,
   "form": "motoxe",
   "softKeyCount": 4,
+  "iconSet": {
+    "rssi": "icons/rssi.png",
+    "battery": "icons/battery.png",
+    "scan": "icons/scan.png",
+    "secure": "icons/secure.png",
+    "tx": "icons/tx.png",
+    "rx": "icons/rx.png",
+    "gps": "icons/gps.png"
+  },
   "transparentScreen": true,
   "rect": {
     "left": 21.408,

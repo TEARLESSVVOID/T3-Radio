@@ -251,16 +251,16 @@
     "off": "#100704"
   },
   "iconSet": {
-    "rssi0": "../icons/rssi.png",
-    "rssi1": "../icons/rssi.png",
-    "rssi2": "../icons/rssi.png",
-    "rssi3": "../icons/rssi.png",
-    "rssi4": "../icons/rssi.png",
-    "rssi5": "../icons/rssi.png",
-    "rssiTx": "../icons/tx.png",
-    "rssiRx": "../icons/rx.png",
-    "scan": "../icons/scan.png",
-    "secure": "../icons/secure.png"
+    "rssi0": "icons/rssi.png",
+    "rssi1": "icons/rssi.png",
+    "rssi2": "icons/rssi.png",
+    "rssi3": "icons/rssi.png",
+    "rssi4": "icons/rssi.png",
+    "rssi5": "icons/rssi.png",
+    "rssiTx": "icons/tx.png",
+    "rssiRx": "icons/rx.png",
+    "scan": "icons/scan.png",
+    "secure": "icons/secure.png"
   },
   "fonts": [
     {

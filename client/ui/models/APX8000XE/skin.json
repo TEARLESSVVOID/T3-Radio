@@ -7,6 +7,15 @@
   "aspect": 0.66667,
   "form": "portable",
   "softKeyCount": 3,
+  "iconSet": {
+    "rssi": "icons/rssi.png",
+    "battery": "icons/battery.png",
+    "scan": "icons/scan.png",
+    "secure": "icons/secure.png",
+    "tx": "icons/tx.png",
+    "rx": "icons/rx.png",
+    "gps": "icons/gps.png"
+  },
   "grid": {
     "width": 130,
     "height": 130,

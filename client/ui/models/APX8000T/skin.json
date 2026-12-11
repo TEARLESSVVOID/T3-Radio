@@ -81,19 +81,19 @@
     "keys": []
   },
   "iconSet": {
-    "rssi0": "../icons/rssi.png",
-    "rssi1": "../icons/rssi.png",
-    "rssi2": "../icons/rssi.png",
-    "rssi3": "../icons/rssi.png",
-    "rssi4": "../icons/rssi.png",
-    "rssi5": "../icons/rssi.png",
-    "rssiTx": "../icons/tx.png",
-    "rssiRx": "../icons/rx.png",
-    "battery1": "../icons/battery.png",
-    "battery2": "../icons/battery.png",
-    "battery3": "../icons/battery.png",
-    "battery4": "../icons/battery.png",
-    "batteryLow": "../icons/power_low.png"
+    "rssi0": "icons/rssi.png",
+    "rssi1": "icons/rssi.png",
+    "rssi2": "icons/rssi.png",
+    "rssi3": "icons/rssi.png",
+    "rssi4": "icons/rssi.png",
+    "rssi5": "icons/rssi.png",
+    "rssiTx": "icons/tx.png",
+    "rssiRx": "icons/rx.png",
+    "battery1": "icons/battery.png",
+    "battery2": "icons/battery.png",
+    "battery3": "icons/battery.png",
+    "battery4": "icons/battery.png",
+    "batteryLow": "icons/power_low.png"
   },
   "fonts": [
     {

@@ -372,4 +372,3 @@ window.addEventListener('message', (event) => {
 });
 
 tryInitAmbe();
-post('uiReady', {});
