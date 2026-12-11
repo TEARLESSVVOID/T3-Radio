@@ -10,6 +10,7 @@ version '0.1.0'
 
 shared_scripts {
   'config/config.lua',
+  'config/SignalTowers.lua',
   'config/channel.lua',
 }
 
