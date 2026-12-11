@@ -1,4 +1,4 @@
-local channel = Config.Voice.defaultChannel
+local channel = Config.defaultChannel
 
 local function push(message)
   SendNUIMessage(message)
@@ -69,7 +69,7 @@ RegisterCommand('-t3radio_ptt', function()
   push({ type = 'ptt', down = false })
 end, false)
 
-RegisterKeyMapping('+t3radio_ptt', 'T3-Radio 按键发射', 'keyboard', Config.Voice.pttKey)
+RegisterKeyMapping('+t3radio_ptt', 'T3-Radio 按键发射', 'keyboard', Config.controls.talkRadioKey)
 
 RegisterCommand('radiochannel', function(_, args)
   if not args[1] then
@@ -81,5 +81,5 @@ end, false)
 
 AddEventHandler('onResourceStart', function(resource)
   if resource ~= GetCurrentResourceName() then return end
-  joinChannel(Config.Voice.defaultChannel)
+  joinChannel(Config.defaultChannel)
 end)
