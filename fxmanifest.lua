@@ -26,6 +26,8 @@ ui_page 'client/ui/cl_ui.html'
 
 files {
   'client/ui/cl_ui.html',
+  'client/ui/models/*',
+  'client/ui/models/**/*',
   'client/ui/sounds/*',
   'client/ui/sounds/**/*',
   'client/audio/cl_audio.js',
