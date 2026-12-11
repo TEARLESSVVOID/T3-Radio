@@ -60,13 +60,33 @@ Config.permissions = {
 	bypassAce        = 't3radio.admin',-- 拥有该 ACE 权限的玩家可用所有频道
 	defaultNacs      = { '141' },     -- 没接职业系统时的默认 NAC
 	joinCooldownMs   = 500,           -- 同一玩家两次申请的最小间隔
-	getJob           = nil,           -- function(src) -> jobName，接 ESX/QBox 时填
+	-- QBX / QBCore：有框架就取职业名，没装则返回 nil 走 defaultNacs
+	getJob           = function(src)
+		local ok, player = pcall(function() return exports.qbx_core:GetPlayer(src) end)
+		if ok and player and player.PlayerData and player.PlayerData.job then
+			return player.PlayerData.job.name
+		end
+		return nil
+	end,
 	jobNacs          = {
+		-- 执法：141
 		police    = { '141' },
+		lspd      = { '141' },
 		sheriff   = { '141' },
+		bcso      = { '141' },
+		sasp      = { '141' },
+		sahp      = { '141' },
+		trooper   = { '141' },
+		-- 医疗：110
 		ambulance = { '110' },
+		ems       = { '110' },
+		doctor    = { '110' },
+		-- 消防：200
 		fire      = { '200' },
+		safr      = { '200' },
+		-- 调度：两套都放行
 		dispatch  = { '141', '110' },
+		doj       = { '141', '110' },
 	},
 }
 
