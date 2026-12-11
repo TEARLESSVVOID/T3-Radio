@@ -1,4 +1,5 @@
 local channel = nil
+local myRid = nil
 
 local function push(message)
   SendNUIMessage(message)
@@ -14,6 +15,12 @@ end
 RegisterNetEvent('t3-radio:voice:joined', function(channelId)
   channel = tostring(channelId)
   push({ type = 'joined', channel = channel })
+end)
+
+RegisterNetEvent('t3-radio:rid:assigned', function(rid)
+  myRid = tostring(rid)
+  push({ type = 'rid', rid = myRid })
+  print(('[t3-radio] 本机 RID: %s'):format(myRid))
 end)
 
 RegisterNetEvent('t3-radio:voice:rx', function(payload, from, seq)
@@ -80,4 +87,6 @@ RegisterCommand('radiochannel', function(_, args)
   end
   joinChannel(args[1])
 end, false)
+
+TriggerServerEvent('t3-radio:rid:request')
 

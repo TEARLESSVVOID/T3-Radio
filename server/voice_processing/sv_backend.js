@@ -1,5 +1,7 @@
 'use strict';
 
+const crypto = require('crypto');
+
 // T3-Radio 服务端语音中继（Node 22）
 // - 玩家用 /radiochannel <频道> 加入频道；默认不加入任何频道
 // - 半双工：同一频道同时只允许一个人发射
@@ -16,6 +18,15 @@ const ADPCM_MAX_FRAMES = 2;     // 2 帧 = 40ms
 const MAX_PAYLOAD_CHARS = 512;
 const MAX_PACKETS_PER_SECOND = 40;
 const TALKER_TIMEOUT_MS = 2500;
+
+// RID：沿用 DMR/P25 常见的 7 位数字格式，随机分配，在线期间不重复
+const RID_MIN = 1;
+const RID_MAX = 9999999;
+
+/** @type {Map<number, string>} 玩家 -> RID */
+const rids = new Map();
+/** @type {Set<string>} 已占用的 RID */
+const usedRids = new Set();
 
 /** @type {Map<number, string>} 玩家 -> 频道 */
 const members = new Map();
@@ -43,6 +54,31 @@ function normalizeChannel(value) {
   const channel = value.trim();
   if (!/^[A-Za-z0-9_-]{1,32}$/.test(channel)) return null;
   return channel;
+}
+
+function assignRid(src) {
+  const existing = rids.get(src);
+  if (existing) {
+    emitNet('t3-radio:rid:assigned', src, existing);
+    return existing;
+  }
+
+  let rid;
+  do {
+    rid = String(crypto.randomInt(RID_MIN, RID_MAX + 1)).padStart(7, '0');
+  } while (usedRids.has(rid));
+
+  usedRids.add(rid);
+  rids.set(src, rid);
+  emitNet('t3-radio:rid:assigned', src, rid);
+  return rid;
+}
+
+function releaseRid(src) {
+  const rid = rids.get(src);
+  if (!rid) return;
+  rids.delete(src);
+  usedRids.delete(rid);
 }
 
 function channelAmbe(channel) {
@@ -213,6 +249,13 @@ onNet('t3-radio:voice:ptt', (down) => {
   }
 });
 
+onNet('t3-radio:rid:request', () => {
+  const src = playerSource();
+  if (src) assignRid(src);
+});
+
 on('playerDropped', () => {
-  leave(playerSource());
+  const src = playerSource();
+  leave(src);
+  releaseRid(src);
 });

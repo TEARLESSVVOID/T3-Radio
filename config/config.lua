@@ -12,10 +12,10 @@ Config = {}
 -- 当前语音由 FXServer 内置 Node 后端处理，不依赖外部语音服务器；
 -- 以下地址、端口、令牌保留给后续外部部署或远程调度使用。
 -- ------------------------------------------------------------
-Config.serverAddress  = ''            -- 语音服务地址，留空表示使用当前服务器地址
+Config.serverAddress  = '127.0.0.1'   -- 语音服务地址，默认本机
 Config.serverPort     = 7777          -- 语音服务端口
-Config.authToken      = ''            -- 访问令牌，按需填写
-Config.dispatchNacId  = ''            -- 调度标识，按需填写
+Config.authToken      = 't3-radio-local' -- 访问令牌，正式开服前请更换
+Config.dispatchNacId  = '3A7'         -- 调度标识（3 位十六进制）
 
 -- ------------------------------------------------------------
 -- 运行选项
@@ -23,7 +23,6 @@ Config.dispatchNacId  = ''            -- 调度标识，按需填写
 Config.checkForUpdates = true         -- 启动时检查更新
 Config.healthCheck     = true         -- 开启健康检查
 Config.logLevel        = 3            -- 日志等级：0 错误 / 1 警告 / 2 精简 / 3 正常 / 4 调试 / 5 详细
-Config.useDiscordAuth  = false        -- 是否使用 Discord 鉴权
 
 -- ------------------------------------------------------------
 -- 按键绑定
