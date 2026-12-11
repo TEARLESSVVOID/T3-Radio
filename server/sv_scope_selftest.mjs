@@ -51,38 +51,27 @@ for (const rel of ENTRIES) {
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 't3scope-'));
 const requireFromRoot = createRequire(path.join(ROOT, 'dummy.js'));
 
+// 刻意不提供 __dirname / module / exports / process / Buffer / 定时器全局：
+// FiveM 的入口脚本里这些都不存在，入口脚本只能依赖 require 与原生。
 const sandbox = {
 	require: requireFromRoot,
-	__dirname: ROOT,
-	__filename: path.join(ROOT, 'dummy.js'),
-	module: { exports: {} },
-	exports: {},
-	// 捕获脚本日志，用来确认异步加载的 wasm 也起来了
 	console: null,
-	process,
-	Buffer,
-	setTimeout,
-	setInterval,
-	clearTimeout,
-	clearInterval,
-	URL,
-	TextDecoder,
-	WebAssembly,
 	GetCurrentResourceName: () => 't3-radio',
-	GetResourcePath: () => HOME,
+	GetResourcePath: () => ROOT,
 	on: () => {},
 	onNet: () => {},
 	emitNet: () => {},
 	GetPlayerIdentifierByType: (src) => `license:smoke${src}`,
 	GetPlayerIdentifiers: (src) => [`license:smoke${src}`],
 };
+sandbox.global = sandbox;
+
 const logs = [];
 sandbox.console = {
 	log: (...args) => logs.push(args.map(String).join(' ')),
 	warn: (...args) => logs.push(args.map(String).join(' ')),
 	error: (...args) => logs.push(args.map(String).join(' ')),
 };
-sandbox.global = sandbox;
 vm.createContext(sandbox);
 
 try {
@@ -112,5 +101,8 @@ try {
 }
 
 fs.rmSync(HOME, { recursive: true, force: true });
+if (!fs.existsSync(path.join(ROOT, 'data'))) {
+	// 没有产生任何数据目录，保持干净
+}
 console.log(`\n${failures === 0 ? '全部通过' : failures + ' 项失败'}`);
 process.exit(failures === 0 ? 0 : 1);

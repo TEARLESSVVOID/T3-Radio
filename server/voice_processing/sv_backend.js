@@ -14,6 +14,12 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+// FiveM 的入口脚本里没有 __dirname / module 这些 CommonJS 包装变量；
+// 全局有就用全局，没有再从核心模块取，保证两种环境都能跑。
+const timers = typeof setInterval === 'function'
+	? { setInterval, clearInterval }
+	: require('timers');
+const NodeBuffer = typeof Buffer !== 'undefined' ? Buffer : require('buffer').Buffer;
 // FXServer 通过资源根目录的 dummy.js 加载本文件，相对路径会解析到资源根，
 // 所以这里必须用资源绝对路径去找同目录的模块。
 function moduleDir() {
@@ -24,15 +30,17 @@ function moduleDir() {
 			candidates.push(path.join(res, 'server', 'voice_processing'));
 		}
 	} catch { /* 不在 FXServer 里（例如自检脚本） */ }
-	// FiveM 的 __dirname 是资源根，自检脚本里是模块目录，两种都试
-	candidates.push(__dirname, path.join(__dirname, 'server', 'voice_processing'));
+	// 自检脚本（真正的 Node）里 __dirname 是模块目录；FiveM 里这个变量不存在
+	if (typeof __dirname === 'string' && __dirname.length > 0) {
+		candidates.push(__dirname, path.join(__dirname, 'server', 'voice_processing'));
+	}
 
 	for (const dir of candidates) {
 		try {
 			if (fs.existsSync(path.join(dir, 'sv_transcode.js'))) return dir;
 		} catch { /* 继续下一个 */ }
 	}
-	return __dirname;
+	return candidates.length > 0 ? candidates[0] : '.';
 }
 
 const MODULE_DIR = moduleDir();
@@ -117,13 +125,24 @@ function setAllowed(list) {
 
 // ---------------------------------------------------------------- RID
 
+function resourceDirOrDot() {
+	try {
+		const res = GetResourcePath(GetCurrentResourceName());
+		if (typeof res === 'string' && res.length > 0) return res;
+	} catch { /* 不在 FXServer 里 */ }
+	try {
+		if (typeof process !== 'undefined' && typeof process.cwd === 'function') return process.cwd();
+	} catch { /* 忽略 */ }
+	return '.';
+}
+
 function ridFilePath() {
 	if (ridsFile) return ridsFile;
 	try {
 		const resourcePath = GetResourcePath(GetCurrentResourceName());
 		ridsFile = path.join(resourcePath, 'data', 'rids.json');
 	} catch {
-		ridsFile = path.join(process.cwd(), 'data', 'rids.json');
+		ridsFile = path.join(resourceDirOrDot(), 'data', 'rids.json');
 	}
 	return ridsFile;
 }
@@ -154,7 +173,7 @@ function persistRid() {
 
 function startFlushTimer() {
 	if (persistTimer) return;
-	persistTimer = setInterval(() => {
+	persistTimer = timers.setInterval(() => {
 		if (!dirty) return;
 		dirty = false;
 		try {
@@ -165,7 +184,7 @@ function startFlushTimer() {
 			logger(1, 'RID 存档写入失败:', err && err.message ? err.message : err);
 		}
 	}, PERSIST_FLUSH_MS);
-	if (persistTimer.unref) persistTimer.unref();
+	if (persistTimer && typeof persistTimer.unref === 'function') persistTimer.unref();
 }
 
 function identifierOf(src) {
@@ -348,7 +367,7 @@ function decodePayload(payload) {
 	if (typeof payload !== 'string' || payload.length === 0 || payload.length > MAX_PAYLOAD_CHARS) return null;
 	if (!/^[A-Za-z0-9+/]+={0,2}$/.test(payload)) return null;
 	try {
-		return Buffer.from(payload, 'base64');
+		return NodeBuffer.from(payload, 'base64');
 	} catch {
 		return null;
 	}
@@ -569,7 +588,7 @@ on('onResourceStop', (resource) => {
 			fs.writeFileSync(file, JSON.stringify(ridStore, null, 2));
 		} catch { /* 忽略 */ }
 	}
-	if (persistTimer) clearInterval(persistTimer);
+	if (persistTimer) timers.clearInterval(persistTimer);
 	persistTimer = null;
 });
 
@@ -579,7 +598,7 @@ loadRidStore();
 transcode.init().catch((err) => {
 	logger(2, '服务端转码不可用，仅转发:', err && err.message ? err.message : err);
 });
-logger(3, `Node ${process.versions.node} 后端已加载，RID 存档：${ridFilePath()}`);
+logger(3, `后端已加载，RID 存档：${ridFilePath()}`);
 
 // FXServer 把所有 server_scripts 塞进同一作用域，这里只在被 require 时才导出
 if (typeof module !== 'undefined' && module.exports) {

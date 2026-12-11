@@ -9,6 +9,10 @@
 
 const fs = require('fs');
 const path = require('path');
+const timers = typeof setInterval === 'function'
+	? { setInterval, clearInterval }
+	: require('timers');
+const NodeBuffer = typeof Buffer !== 'undefined' ? Buffer : require('buffer').Buffer;
 
 const MAX_BYTES = 64 * 1024;
 const MAX_PAGES = 60;
@@ -29,9 +33,11 @@ let filePath = null;
 function resourceDir() {
 	try {
 		return GetResourcePath(GetCurrentResourceName());
-	} catch {
-		return process.cwd();
-	}
+	} catch { /* 不在 FXServer 里 */ }
+	try {
+		if (typeof process !== 'undefined' && typeof process.cwd === 'function') return process.cwd();
+	} catch { /* 忽略 */ }
+	return '.';
 }
 
 function dataFile() {
@@ -69,8 +75,8 @@ function flush() {
 
 function startTimer() {
 	if (timer) return;
-	timer = setInterval(flush, FLUSH_MS);
-	if (timer.unref) timer.unref();
+	timer = timers.setInterval(flush, FLUSH_MS);
+	if (timer && typeof timer.unref === 'function') timer.unref();
 }
 
 function playerKey(src) {
@@ -165,7 +171,7 @@ function sanitize(raw) {
 	const codeplug = sanitizeCodeplug(raw && raw.codeplug);
 	const zones = sanitizeZones(raw && raw.zones);
 	const packed = { version: 2, codeplug, zones };
-	const size = Buffer.byteLength(JSON.stringify(packed), 'utf8');
+	const size = NodeBuffer.byteLength(JSON.stringify(packed), 'utf8');
 	if (size > MAX_BYTES) return null;
 	return packed;
 }
@@ -205,7 +211,7 @@ on('onResourceStop', (resource) => {
 		if (resource !== GetCurrentResourceName()) return;
 	} catch { /* 忽略 */ }
 	flush();
-	if (timer) clearInterval(timer);
+	if (timer) timers.clearInterval(timer);
 	timer = null;
 });
 
