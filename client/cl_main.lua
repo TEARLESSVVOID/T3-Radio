@@ -1,4 +1,4 @@
-local channel = Config.defaultChannel
+local channel = nil
 
 local function push(message)
   SendNUIMessage(message)
@@ -55,7 +55,9 @@ RegisterNUICallback('uiLog', function(data, cb)
 end)
 
 RegisterNUICallback('uiReady', function(_, cb)
-  TriggerServerEvent('t3-radio:voice:join', channel)
+  if channel then
+    TriggerServerEvent('t3-radio:voice:join', channel)
+  end
   cb({ ok = true })
 end)
 
@@ -73,13 +75,9 @@ RegisterKeyMapping('+t3radio_ptt', 'T3-Radio 按键发射', 'keyboard', Config.c
 
 RegisterCommand('radiochannel', function(_, args)
   if not args[1] then
-    print(('[t3-radio] 当前频道: %s'):format(channel))
+    print(('[t3-radio] %s'):format(channel and ('当前频道: ' .. channel) or '尚未加入频道'))
     return
   end
   joinChannel(args[1])
 end, false)
 
-AddEventHandler('onResourceStart', function(resource)
-  if resource ~= GetCurrentResourceName() then return end
-  joinChannel(Config.defaultChannel)
-end)

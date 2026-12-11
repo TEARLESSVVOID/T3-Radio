@@ -1,13 +1,12 @@
 'use strict';
 
 // T3-Radio 服务端语音中继（Node 22）
-// - 玩家用 /radiochannel <频道> 加入频道，进服默认加入 1
+// - 玩家用 /radiochannel <频道> 加入频道；默认不加入任何频道
 // - 半双工：同一频道同时只允许一个人发射
 // - 语音包首字节标记编码：0=AMBE，1=ADPCM
 // - 只有频道内所有人都支持 AMBE 时，才允许传输 AMBE 包；否则统一走 ADPCM
 // 所有原生调用都发生在 onNet/on 的事件线程里，避免 Node 回调的线程亲和性问题。
 
-const DEFAULT_CHANNEL = '1';
 const FMT_AMBE = 0;
 const FMT_ADPCM = 1;
 const AMBE_FRAME_BYTES = 7;
@@ -152,7 +151,9 @@ function packetFormat(payload) {
 onNet('t3-radio:voice:join', (channel) => {
   const src = playerSource();
   if (!src) return;
-  join(src, normalizeChannel(channel) || DEFAULT_CHANNEL);
+  const normalized = normalizeChannel(channel);
+  if (!normalized) return;
+  join(src, normalized);
 });
 
 onNet('t3-radio:voice:cap', (ambe) => {
