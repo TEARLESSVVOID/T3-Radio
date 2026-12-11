@@ -1,9 +1,0 @@
-# 本地 AI 工作目录：整个 .trae 永不提交
-.trae/
-
-# 参考素材与本地临时文件
-参考/
-AMBE 2+ 声码器/
-.trae-html-share-packages/
-.screenshots/
-/APX8000.png
