@@ -15,7 +15,7 @@ Config = {}
 Config.serverAddress  = '127.0.0.1'   -- 语音服务地址，默认本机
 Config.serverPort     = 7777          -- 语音服务端口
 Config.authToken      = 't3-radio-local' -- 访问令牌，正式开服前请更换
-Config.dispatchNacId  = '3A7'         -- 调度标识（3 位十六进制）
+Config.dispatchNacId  = '3A7'           -- 调度标识（3 位十六进制）
 
 -- ------------------------------------------------------------
 -- 运行选项
