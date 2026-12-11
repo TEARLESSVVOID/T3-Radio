@@ -565,6 +565,8 @@ window.addEventListener('message', (event) => {
     const s = Number(data.sfx);
     if (Number.isFinite(v)) volume.voice = Math.max(0, Math.min(1, v));
     if (Number.isFinite(s)) volume.sfx = Math.max(0, Math.min(1, s));
+    const gate = Number(data.noiseGate);
+    if (Number.isFinite(gate)) noiseGate = Math.max(0, Math.min(0.3, gate));
     if (ctx && voiceGain) voiceGain.gain.setTargetAtTime(volume.voice, ctx.currentTime, 0.05);
     if (ctx && sfxBus) sfxBus.gain.setTargetAtTime(volume.sfx, ctx.currentTime, 0.05);
   } else if (data.type === 'sound' && typeof data.name === 'string') {

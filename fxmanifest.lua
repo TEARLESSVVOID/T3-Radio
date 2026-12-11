@@ -22,6 +22,7 @@ client_scripts {
 
 server_scripts {
   'server/sv_auth.lua',
+  'server/sv_codeplug.js',
   'server/voice_processing/sv_backend.js',
 }
 
@@ -31,6 +32,8 @@ files {
   'client/ui/cl_ui.html',
   'client/ui/cl_sounds.js',
   'client/ui/cl_radio.js',
+  'client/ui/cps/*',
+  'client/ui/cps/**/*',
   'client/ui/fonts/*',
   'client/ui/fonts/**/*',
   'client/ui/models/*',

@@ -27,20 +27,56 @@ local radio = {
 		radio3d = Config.Voice.volumes.radio3d,
 	},
 	metrics = { rx = 0, tx = 0, lost = 0, peers = 0, transcode = false },
+	codeplug = nil,
+	profile = nil,
+	cpsOpen = false,
+	cpsZones = {},
+	cpSkin = nil,
+	tot = 60,
+	txInhibit = false,
+	scanDwell = 1600,
+	powerUpZone = 1,
+	powerUpChannel = 1,
 }
 
 local menu = { open = false, stack = {}, cursor = 1 }
+local totTimer = nil
 local scanThread = nil
 local lastJoinAt = 0
 
 -- ------------------------------------------------------------ 推送
+
+local function zoneEntry(zi)
+	local list = radio.cpsZones or {}
+	for _, item in ipairs(list) do
+		if tonumber(item.index) == zi then return item end
+	end
+	return nil
+end
+
+local function zoneEnabled(zi)
+	local item = zoneEntry(zi)
+	return not (item and item.enabled == false)
+end
+
+local function zoneAlias(zi)
+	local item = zoneEntry(zi)
+	if item and item.alias and item.alias ~= '' then return item.alias end
+	local zone = Config.Zones[zi]
+	return zone and zone.name or ''
+end
 
 local function push(message)
 	SendNUIMessage(message)
 end
 
 local function channelList()
+	if not zoneEnabled(radio.zoneIndex) then return {} end
 	return Config.zoneChannels(radio.zoneIndex)
+end
+
+local function channelScannable(_entry)
+	return true
 end
 
 local function currentChannel()
@@ -70,7 +106,7 @@ local function pushState()
 		rid = radio.rid,
 		zoneIndex = radio.zoneIndex,
 		chanIndex = radio.chanIndex,
-		zone = radio.entry and radio.entry.zone or '',
+		zone = zoneAlias(radio.zoneIndex),
 		channel = radio.entry and radio.entry.id or '',
 		alias = radio.entry and radio.entry.name or 'NO CH',
 		frequency = radio.entry and radio.entry.frequency or 0,
@@ -134,8 +170,16 @@ end
 local function scanNext()
 	if not radio.scan then return end
 	local list = channelList()
-	if #list == 0 then return end
-	selectChannel((radio.chanIndex % #list) + 1)
+	local total = #list
+	if total == 0 then return end
+	for step = 1, total do
+		local nextIndex = ((radio.chanIndex + step - 1) % total) + 1
+		local entry = list[nextIndex]
+		if channelScannable(entry) then
+			selectChannel(nextIndex)
+			return
+		end
+	end
 end
 
 function stopScan()
@@ -155,7 +199,7 @@ local function startScan()
 
 	scanThread = CreateThread(function()
 		while radio.scan do
-			Wait(Config.Voice.scanDwellMs or 1600)
+			Wait(radio.scanDwell or Config.Voice.scanDwellMs or 1600)
 			if not radio.scan then break end
 			if not radio.on then break end
 			-- 有人说话就停在当前频道，说完再继续扫
@@ -470,6 +514,202 @@ local function menuNav(dir)
 	pushState()
 end
 
+-- ------------------------------------------------------------ 编程软件（CPS）
+-- CPS 界面是参考项目的原版，这里只做数据对接：
+--   codeplug 的页面/字段结构照它的 schema，zones 是 [{index, alias, enabled, channels}]
+
+local SOFT_KEY_FALLBACK = { 'Power', 'Channel Down', 'Channel Up', 'Scan Toggle', 'Menu' }
+
+local SOFT_KEY_ACTIONS = {
+	['Power'] = 'power',
+	['Channel Up'] = 'channelUp',
+	['Channel Down'] = 'channelDown',
+	['Zone Up'] = 'zoneUp',
+	['Zone Down'] = 'zoneDown',
+	['Scan Toggle'] = 'scan',
+	['Menu'] = 'menu',
+	['Emergency'] = 'emerg',
+	['Volume Up'] = 'volUp',
+	['Volume Down'] = 'volDown',
+	['None'] = 'noop',
+}
+
+local function cpNum(page, key, fallback)
+	local cp = radio.codeplug
+	if cp and type(cp[page]) == 'table' then
+		local value = tonumber(cp[page][key])
+		if value then return value end
+	end
+	return fallback
+end
+
+local function cpFlag(page, key, fallback)
+	local cp = radio.codeplug
+	if cp and type(cp[page]) == 'table' then
+		local value = cp[page][key]
+		if value ~= nil then return value == true end
+	end
+	return fallback
+end
+
+local function zonePayload()
+	local out = {}
+	for zi in ipairs(Config.Zones) do
+		local chans = {}
+		for _, entry in ipairs(Config.zoneChannels(zi)) do
+			chans[#chans + 1] = {
+				alias = entry.name,
+				key = ('%.3f'):format(entry.frequency or 0),
+			}
+		end
+		out[#out + 1] = {
+			index = zi,
+			alias = zoneAlias(zi),
+			enabled = zoneEnabled(zi),
+			channels = chans,
+		}
+	end
+	return out
+end
+
+local function applyCodeplug(cp, zones)
+	radio.codeplug = (type(cp) == 'table') and cp or {}
+	if type(zones) == 'table' and #zones > 0 then
+		radio.cpsZones = zones
+	end
+
+	radio.tot = math.max(0, cpNum('radioWide', 'timeOutTimer', 60))
+	radio.txInhibit = cpFlag('radioWide', 'txInhibit', false)
+	radio.powerUpZone = math.max(1, math.floor(cpNum('radioWide', 'powerUpZone', 1)))
+	radio.powerUpChannel = math.max(1, math.floor(cpNum('radioWide', 'powerUpChannel', 1)))
+	radio.scanDwell = math.max(400, math.min(5000, cpNum('t3Radio', 'scanDwell', 1600)))
+
+	radio.volume.voice = math.max(0, math.min(1, cpNum('t3Audio', 'voice', 85) / 100))
+	radio.volume.sfx = math.max(0, math.min(1, cpNum('t3Audio', 'sfx', 90) / 100))
+	radio.volume.radio3d = math.max(0, math.min(1, cpNum('t3Audio', 'radio3d', 45) / 100))
+	local gate = math.max(0, math.min(0.2, cpNum('t3Audio', 'noiseGate', 1) / 100))
+	push({
+		type = 'volume',
+		voice = radio.volume.voice,
+		sfx = radio.volume.sfx,
+		noiseGate = gate,
+	})
+
+	local keys = {}
+	local labels = (type(radio.codeplug.t3Keys) == 'table') and radio.codeplug.t3Keys or {}
+	for i = 1, 5 do
+		local label = labels['soft' .. i] or SOFT_KEY_FALLBACK[i]
+		keys['soft' .. i] = SOFT_KEY_ACTIONS[label] or 'noop'
+	end
+	push({
+		type = 'softkeys',
+		keys = keys,
+		prefs = {
+			boot = true,
+			showRid = cpFlag('display', 'showRid', true),
+		},
+	})
+
+	local skin = radio.codeplug.t3Radio and radio.codeplug.t3Radio.skin
+	if type(skin) == 'string' and skin ~= '' and skin ~= radio.cpSkin then
+		radio.cpSkin = skin
+		push({ type = 'skin', name = skin })
+	end
+
+	local list = channelList()
+	if #list == 0 then
+		radio.entry = nil
+	else
+		radio.chanIndex = math.min(math.max(1, radio.chanIndex), #list)
+		radio.entry = list[radio.chanIndex]
+	end
+	pushState()
+end
+
+local function cpsDevice()
+	return {
+		model = radio.cpSkin or 'T3-RADIO',
+		serial = (radio.rid ~= '' and radio.rid) or '0000000',
+		host = 'R37.00.00',
+	}
+end
+
+local function pushCpsOpen()
+	push({
+		type = 'cps',
+		value = true,
+		codeplug = radio.codeplug or {},
+		zones = zonePayload(),
+		device = cpsDevice(),
+	})
+end
+
+local function openCps()
+	radio.cpsOpen = true
+	SetNuiFocus(true, true)
+	pushCpsOpen()
+	TriggerServerEvent('t3-radio:codeplug:load')
+end
+
+local function closeCps()
+	if not radio.cpsOpen then return end
+	radio.cpsOpen = false
+	push({ type = 'cps', value = false })
+	SetNuiFocus(radio.focus, radio.focus)
+end
+
+RegisterCommand('cps', function()
+	if radio.cpsOpen then closeCps() else openCps() end
+end, false)
+
+RegisterNUICallback('cpsPreview', function(data, cb)
+	applyCodeplug(data and data.codeplug, radio.cpsZones)
+	cb({ ok = true })
+end)
+
+RegisterNUICallback('cpsSave', function(data, cb)
+	local cp = data and data.codeplug
+	local zones = data and data.zones
+	applyCodeplug(cp, zones)
+	TriggerServerEvent('t3-radio:codeplug:save', { codeplug = cp, zones = zones })
+	cb({ ok = true })
+end)
+
+RegisterNUICallback('cpsWrite', function(data, cb)
+	local cp = data and data.codeplug
+	local zones = data and data.zones
+	applyCodeplug(cp, zones)
+	TriggerServerEvent('t3-radio:codeplug:save', { codeplug = cp, zones = zones })
+	toast('编组已写入电台', 'info')
+	cb({ ok = true })
+end)
+
+RegisterNUICallback('cpsRead', function(_, cb)
+	TriggerServerEvent('t3-radio:codeplug:load')
+	cb({ ok = true })
+end)
+
+RegisterNUICallback('cpsClose', function(_, cb)
+	closeCps()
+	cb({ ok = true })
+end)
+
+RegisterNetEvent('t3-radio:codeplug:data', function(payload)
+	local cp = payload and payload.codeplug
+	local zones = payload and payload.zones
+	applyCodeplug(cp, zones)
+	if radio.cpsOpen then pushCpsOpen() end
+end)
+
+RegisterNetEvent('t3-radio:codeplug:saved', function()
+	push({ type = 'cpsSaved' })
+	toast('编组已存档', 'info')
+end)
+
+RegisterNetEvent('t3-radio:codeplug:error', function(text)
+	toast('编组写入失败：' .. tostring(text or ''), 'error')
+end)
+
 -- ------------------------------------------------------------ 服务端事件
 
 RegisterNetEvent('t3-radio:voice:joined', function(channelId, info)
@@ -676,16 +916,32 @@ RegisterCommand('+t3radio_ptt', function()
 		return
 	end
 	if radio.emergency then return end
+	if radio.txInhibit and radio.rx then
+		toast('频道忙，禁止发射', 'warn')
+		push({ type = 'sound', name = 'busy' })
+		return
+	end
 	stopScan()
 	radio.tx = true
 	TriggerServerEvent('t3-radio:voice:ptt', true)
 	push({ type = 'ptt', down = true })
 	pushState()
 	if StartRadioEmote then StartRadioEmote() end
+
+	-- 发射限时（Time-Out Timer）
+	if radio.tot and radio.tot > 0 then
+		totTimer = SetTimeout(radio.tot * 1000, function()
+			if not radio.tx then return end
+			ExecuteCommand('-t3radio_ptt')
+			push({ type = 'sound', name = 'deny' })
+			toast('发射超时', 'warn')
+		end)
+	end
 end, false)
 
 RegisterCommand('-t3radio_ptt', function()
 	if not radio.tx then return end
+	if totTimer then ClearTimeout(totTimer) totTimer = nil end
 	radio.tx = false
 	TriggerServerEvent('t3-radio:voice:ptt', false)
 	push({ type = 'ptt', down = false })
@@ -805,14 +1061,15 @@ end
 -- ------------------------------------------------------------ 启动
 
 CreateThread(function()
-	radio.zoneIndex = math.min(math.max(1, radio.zoneIndex), math.max(1, #Config.Zones))
-	radio.chanIndex = math.max(1, radio.chanIndex)
+	radio.zoneIndex = math.min(math.max(1, radio.powerUpZone or radio.zoneIndex), math.max(1, #Config.Zones))
+	radio.chanIndex = math.max(1, radio.powerUpChannel or radio.chanIndex)
 	radio.entry = currentChannel()
 	selectChannel(radio.chanIndex, false)
 	applyVolume()
 	updateSignal()
 	pushState()
 	TriggerServerEvent('t3-radio:rid:request')
+	TriggerServerEvent('t3-radio:codeplug:load')
 end)
 
 AddEventHandler('onResourceStop', function(resource)

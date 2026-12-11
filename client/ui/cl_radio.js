@@ -48,6 +48,13 @@ const DEFAULT_SOFT = [
 	{ label: 'MENU', action: 'menu' },
 ];
 
+const ACTION_LABEL = {
+	power: 'PWR', channelUp: 'CH+', channelDown: 'CH-', zoneUp: 'Z+', zoneDown: 'Z-',
+	scan: 'SCAN', menu: 'MENU', back: 'BACK', up: 'UP', down: 'DN', left: 'V-',
+	right: 'V+', sel: 'SEL', volUp: 'V+', volDown: 'V-', emerg: 'EMRG', close: 'OFF',
+	noop: '--',
+};
+
 const MENU_SOFT = [
 	{ label: 'SEL', action: 'sel' },
 	{ label: 'UP', action: 'up' },
@@ -84,6 +91,8 @@ const HOTSPOT_WHEEL = {
 
 let skin = null;
 let skinName = 'MOTOXE';
+let customSoft = null;
+let prefs = { boot: true, showRid: true };
 let icons = {};
 let iconLevels = {};
 let softSpec = [];
@@ -305,8 +314,10 @@ function drawBoot(g, w, h, elapsed) {
 function drawStatusBar(g, w, h) {
 	const p = palette();
 	const y = Math.max(8, h * 0.06);
-	const ridText = state.rid ? `RID ${state.rid}` : 'RID ----';
-	text(g, ridText, 6, y, 8, p.dim);
+	if (prefs.showRid) {
+		const ridText = state.rid ? `RID ${state.rid}` : 'RID ----';
+		text(g, ridText, 6, y, 8, p.dim);
+	}
 
 	if (state.zone) {
 		text(g, state.zone, w / 2, y, 8, p.dim, 'center');
@@ -423,6 +434,16 @@ function skinSoftCount() {
 
 function softSpecFor() {
 	if (state.menu && state.menu.open) return MENU_SOFT.slice(0, skinSoftCount());
+
+	if (customSoft) {
+		const count = skinSoftCount();
+		const out = [];
+		for (let i = 1; i <= count; i++) {
+			const action = customSoft[`soft${i}`] || 'noop';
+			out.push({ label: ACTION_LABEL[action] || action.toUpperCase().slice(0, 4), action });
+		}
+		if (out.length > 0) return out;
+	}
 
 	const declared = skin && Array.isArray(skin.softkeys) ? skin.softkeys : null;
 	if (declared && declared.length > 0) {
@@ -565,7 +586,7 @@ window.addEventListener('message', (event) => {
 	} else if (data.type === 'power') {
 		state.on = data.value === true;
 		clearTimeout(bootTimer);
-		if (state.on) {
+		if (state.on && prefs.boot) {
 			state.booting = true;
 			bootStart = Date.now();
 			requestAnimationFrame(bootLoop);
@@ -574,6 +595,9 @@ window.addEventListener('message', (event) => {
 				state.booting = false;
 				draw();
 			}, total);
+		} else if (state.on) {
+			state.booting = false;
+			draw();
 		} else {
 			state.booting = false;
 			state.menu = { open: false };
@@ -604,6 +628,11 @@ window.addEventListener('message', (event) => {
 		press(Number(data.index) || 1);
 	} else if (data.type === 'toast') {
 		toast(data.text, data.kind);
+	} else if (data.type === 'softkeys') {
+		customSoft = data.keys || null;
+		if (data.prefs) prefs = { ...prefs, ...data.prefs };
+		buildSoftkeys();
+		draw();
 	} else if (data.type === 'skin') {
 		loadSkin(data.name);
 	} else if (data.type === 'emergency') {

@@ -115,6 +115,19 @@ RegisterNetEvent('t3-radio:voice:request', function(token, channelId)
 	log(4, '玩家 %d 加入 %s（%s）', src, entry.id, entry.name)
 end)
 
+-- 编程软件需要知道“这台电台能不能看到某个频道”，这里把放行结果一次性下发
+RegisterNetEvent('t3-radio:auth:profile', function()
+	local src = tonumber(source)
+	if not src or src <= 0 then return end
+
+	local nacs = nacsOf(src)
+	local allowed = {}
+	for _, entry in ipairs(channels()) do
+		allowed[entry.id] = isAllowed(src, entry, nacs)
+	end
+	TriggerClientEvent('t3-radio:auth:profile', src, { nacs = nacs, channels = allowed })
+end)
+
 RegisterNetEvent('t3-radio:voice:leave', function()
 	local src = tonumber(source)
 	if not src or src <= 0 then return end
